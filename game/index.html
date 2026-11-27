@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Kestrel Coast — Island Flying Career</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0e14;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #eef1f5; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  .panel { position: absolute; background: rgba(8,12,20,.55); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(2px); }
+  #hud-tl { top: 12px; left: 12px; font-size: 20px; line-height: 1.35; min-width: 190px; }
+  #hud-tl b { font-size: 26px; }
+  #hud-tr { top: 12px; right: 12px; text-align: right; font-size: 18px; line-height: 1.4; min-width: 200px; }
+  #hud-tr b { font-size: 24px; color: #ffd75e; }
+  #hud-bc { bottom: 14px; left: 50%; transform: translateX(-50%); width: 340px; text-align: center; }
+  #thr-bar { height: 10px; background: rgba(255,255,255,.15); border-radius: 5px; overflow: hidden; margin-top: 4px; }
+  #thr-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#37c978,#ffd75e,#ff5a4e); }
+  #warn { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 800;
+    color: #ff5a4e; letter-spacing: 2px; display: none; }
+  #msg { position: absolute; top: 31%; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700;
+    color: #ffd75e; display: none; white-space: nowrap; }
+  #gauges { position: absolute; left: 12px; bottom: 12px; border-radius: 10px;
+    background: rgba(8,12,20,.55); border: 1px solid rgba(255,255,255,.14); }
+  #hint { position: absolute; right: 12px; bottom: 12px; font-size: 12px; color: #c8d2de;
+    background: rgba(8,12,20,.55); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 6px 9px; line-height: 1.5; }
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(20,40,70,.88), rgba(4,7,12,.94)); overflow: auto; }
+  #menu .card { width: min(860px, 94vw); max-height: 94vh; overflow: auto; padding: 26px 30px;
+    background: rgba(10,16,26,.92); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; }
+  #menu h1 { margin: 0 0 4px; font-size: 40px; letter-spacing: 1px; }
+  #menu h2 { margin: 18px 0 8px; font-size: 20px; color: #ffd75e; }
+  #menu p { color: #c8d2de; line-height: 1.55; margin: 6px 0; }
+  .sub { color: #8fa3b8; font-size: 14px; }
+  .btn { display: inline-block; margin: 6px 8px 6px 0; padding: 11px 20px; font-size: 16px; font-weight: 700;
+    color: #0a0e14; background: #ffd75e; border: 0; border-radius: 10px; cursor: pointer; }
+  .btn.ghost { background: transparent; color: #eef1f5; border: 1px solid rgba(255,255,255,.35); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card2 { flex: 1 1 220px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 12px 14px;
+    background: rgba(255,255,255,.04); cursor: pointer; }
+  .card2:hover { border-color: #ffd75e; }
+  .card2.locked { opacity: .45; cursor: default; }
+  .card2 h3 { margin: 0 0 4px; font-size: 17px; }
+  .card2 p { font-size: 13px; margin: 3px 0; }
+  .stars { color: #ffd75e; letter-spacing: 2px; }
+  table.score { border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+  table.score td { padding: 4px 14px 4px 0; }
+  table.score td:last-child { text-align: right; font-weight: 700; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  kbd { background: rgba(255,255,255,.14); border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Kestrel Coast: fly the plane through the rings and land on the runway"></canvas>
+<div id="hud">
+  <div class="panel" id="hud-tl">
+    <div>SPD <b id="h-spd">0</b> kt</div>
+    <div>ALT <b id="h-alt">0</b> m</div>
+    <div>HDG <b id="h-hdg">000</b>° &nbsp;V/S <span id="h-vs">0</span> m/s</div>
+    <div>FUEL <span id="h-fuel">140</span> L &nbsp;·&nbsp; <span id="h-gear">GEAR DN</span> <span id="h-flap"></span></div>
+  </div>
+  <div class="panel" id="hud-tr">
+    <div>SCORE <b id="h-score">0</b></div>
+    <div id="h-obj">RINGS 0/8</div>
+    <div id="h-combo"></div>
+    <div id="h-time">04:00</div>
+  </div>
+  <div class="panel" id="hud-bc"><div>THROTTLE <span id="h-thr">0</span>%</div><div id="thr-bar"><div id="thr-fill"></div></div></div>
+  <canvas id="gauges" width="360" height="132"></canvas>
+  <div id="warn"></div>
+  <div id="msg"></div>
+  <div id="hint">W/S pitch · A/D roll · Q/E rudder · Shift/Ctrl throttle<br>G gear · F flaps · B brake · C camera · P pause · R restart · M mute</div>
+</div>
+<div id="menu"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="./lib/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
